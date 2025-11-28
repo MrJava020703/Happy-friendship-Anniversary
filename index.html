@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Friendship Anniversary — Working Music</title>
+
+  <style>
+    :root{
+      --bg1: #ffdde1;
+      --bg2: #ee9ca7;
+    }
+    *{box-sizing:border-box}
+    html,body { height:100%; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2));
+      font-family: 'Poppins', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      overflow: hidden;
+    }
+
+    /* Fireworks canvas */
+    canvas#fireworksCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.7;
+    }
+
+    /* Title */
+    .title {
+      text-align: center;
+      font-size: clamp(30px, 4.5vw, 56px);
+      margin-top: 20px;
+      color: #ffffff;
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-shadow: 0 0 15px #ff00ff, 0 0 25px #ff33cc, 0 0 45px #ff0099;
+      animation: glow 1.8s infinite alternate;
+      position: relative;
+      z-index: 6;
+    }
+    @keyframes glow {
+      from { text-shadow: 0 0 15px #ff00ff; }
+      to { text-shadow: 0 0 45px #ff33ff, 0 0 80px #ff0099; }
+    }
+
+    /* Slider */
+    .slider-container {
+      width: 100%;
+      height: 72vh;
+      overflow: hidden;
+      position: absolute;
+      bottom: 0;
+      z-index: 5;
+    }
+
+    /* slider: using transform animation (will be wired to dynamic keyframes) */
+    .slider {
+      display: flex;
+      position: relative;
+      left: 0;
+      align-items: center;
+      gap: 10px;
+      padding-left: 0;   /* JS will set padding-left/right to ensure full-frame entry/exit */
+      padding-right: 0;
+      will-change: transform;
+      backface-visibility: hidden;
+      transform-origin: 0 0;
+      /* fallback animation name — will be replaced/defined by injected style */
+      animation: slide 70s linear infinite;
+    }
+
+    .frame {
+      width: 230px;
+      height: 300px;
+      background: linear-gradient(180deg,#ffffff,#fff7fb);
+      margin: 18px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 5px solid rgba(255,255,255,0.95);
+      box-shadow: 0 10px 30px rgba(255,102,204,0.12), 0 4px 12px rgba(0,0,0,0.12);
+      transform-origin: center;
+      animation: float 3s ease-in-out infinite alternate;
+      flex: 0 0 auto; /* prevent shrinking */
+    }
+
+    .frame img,
+    .frame video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    @keyframes float {
+      from { transform: translateY(0px) rotate(-1.5deg); }
+      to { transform: translateY(-8px) rotate(1.5deg); }
+    }
+
+    .videoFrame {
+      border: 5px solid #ffe066;
+      box-shadow: 0 10px 30px rgba(255,235,59,0.08);
+    }
+
+    /* Cake popup (same as before) */
+    .cake-popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      text-align: center;
+      z-index: 9;
+      opacity: 0;
+      transition: transform 0.5s cubic-bezier(.2,.9,.2,1), opacity 0.45s;
+      pointer-events: none;
+    }
+
+    .cake-wrapper {
+      display: inline-block;
+      transform-origin: center bottom;
+    }
+
+    .showCake {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .cake {
+      position: relative;
+      width: 320px;
+      margin: 0 auto;
+    }
+    .tier { position: relative; margin: 0 auto; border-radius: 40px; overflow: visible; box-shadow: 0 8px 22px rgba(0,0,0,0.18), inset 0 -6px 12px rgba(0,0,0,0.06); }
+    .tier-1 { width: 320px; height: 50px; margin-top: -14px; background: linear-gradient(180deg,#e2f7d9,#9be58a); }
+    .tier-2 { width: 260px; height: 55px; margin-top: -16px; margin-left:-5px;background: linear-gradient(180deg,#c1e1ff,#7fbfff); }
+    .tier-3 { width: 200px; height: 60px; margin-top: -18px; margin-left:-4px;background: linear-gradient(180deg,#ffd3b6,#ffb07a); }
+    .tier-4 { width: 140px; height: 70px; margin-top: -18px; background: linear-gradient(180deg,#ff9aa2,#ff7b92); }
+    .frosting { position: absolute; top: -18px; left: 0; right: 0; height: 28px; border-radius: 30px 30px 10px 10px; background: linear-gradient(180deg,#fff7f9,#ffe7ef); box-shadow: 0 3px 6px rgba(0,0,0,0.08); }
+    .sprinkles { position: absolute; inset: 8px 12px; background-image: radial-gradient(circle at 10% 20%, #ffcf33 4px, transparent 5px), radial-gradient(circle at 30% 60%, #ff6b6b 3.5px, transparent 4.5px), radial-gradient(circle at 60% 30%, #6bffb8 3.5px, transparent 4.5px), radial-gradient(circle at 80% 70%, #6b9bff 3.5px, transparent 4.5px), radial-gradient(circle at 45% 45%, #ff9af0 3.5px, transparent 4.5px); opacity: 0.95; mix-blend-mode: multiply; pointer-events: none; }
+
+    .tier-4 { z-index: 1; }
+    .tier-3 { z-index: 2; left: 50%; transform: translateX(-50%); }
+    .tier-2 { z-index: 3; left: 50%; transform: translateX(-50%); }
+    .tier-1 { z-index: 4; left: 50%; transform: translateX(-50%); }
+
+    .candles { position: absolute; top: -62px; left: 50%; transform: translateX(-50%); width: 110px; display:flex; justify-content:space-between; align-items:flex-end; gap:6px; z-index:10; }
+    .candle { width:8px; height:36px; background:linear-gradient(180deg,#fff7e6,#ffdca6); border-radius:3px; box-shadow:0 2px 4px rgba(0,0,0,0.25); position:relative; display:inline-block; }
+    .flame { position:absolute; top:-16px; left:50%; transform:translateX(-50%) rotate(-12deg); width:12px; height:18px; background: radial-gradient(circle at 40% 30%, #fff8b0 0 20%, transparent 22%), radial-gradient(circle at 60% 60%, #ffb248 0 40%, transparent 42%); border-radius:50% 50% 40% 40%; filter: drop-shadow(0 2px 6px rgba(255,150,0,0.45)); animation: flicker 0.18s infinite; transform-origin: bottom center; }
+    .flame::before { content:""; position:absolute; left:50%; transform:translateX(-50%); top:3px; width:5px; height:9px; background: radial-gradient(circle at 50% 40%, #fff 0 40%, #ffd67a 60%, transparent 61%); border-radius:50%; opacity:0.95; }
+    @keyframes flicker { 0% { transform: translateX(-50%) rotate(-6deg) scale(1); opacity:1; } 50% { transform: translateX(-50%) rotate(4deg) scale(0.94); opacity:0.86; } 100% { transform: translateX(-50%) rotate(-10deg) scale(1); opacity:1; } }
+
+    .cake-text { color:#ffff; font-weight:800; margin-top:14px; font-size:22px; text-shadow: 0 0 15px #ff00ff, 0 0 25px #ff33cc, 0 0 45px #ff0099; }
+
+    /* Responsive tweaks */
+    @media (max-width: 1024px) {
+      .frame { width: 200px; height: 260px; margin: 14px; }
+    }
+    @media (max-width: 768px) {
+      .frame { width: 180px; height: 240px; margin: 12px; }
+      .slider { gap: 8px; }
+    }
+    @media (max-width: 640px) {
+      .frame { width: 160px; height: 210px; margin: 10px; }
+      .cake { width: 260px; }
+      .candles { width: 90px; top: -58px; }
+      .cake-text { font-size: 18px; }
+    }
+
+    /* Audio controls (debug/fallback). Will hide after play starts */
+    #musicControls {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 20;
+      background: rgba(0,0,0,0.48);
+      color: #fff;
+      padding: 10px;
+      border-radius: 10px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      backdrop-filter: blur(4px);
+      font-size: 14px;
+    }
+    #playBtn { background: #ff66b3; color:#fff; border:none; padding:8px 12px; border-radius:8px; cursor:pointer; font-weight:600; }
+    #muteBtn { background: transparent; color:#fff; border:1px solid rgba(255,255,255,0.25); padding:6px 8px; border-radius:8px; cursor:pointer; }
+    #status { opacity:0.95; font-size:13px; }
+
+    /* keep audio element hidden visually */
+    audio { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Fireworks Canvas -->
+  <canvas id="fireworksCanvas" aria-hidden="true"></canvas>
+
+  <!-- Cake Popup -->
+  <div id="cakePopup" class="cake-popup" aria-hidden="true">
+    <div class="cake-wrapper">
+      <div class="cake" role="img" aria-label="Celebration cake">
+        <div class="tier tier-4"><div class="frosting"></div><div class="sprinkles"></div></div>
+        <div class="tier tier-3"><div class="frosting"></div><div class="sprinkles"></div></div>
+        <div class="tier tier-2"><div class="frosting"></div><div class="sprinkles"></div></div>
+        <div class="tier tier-1"><div class="frosting"></div><div class="sprinkles"></div></div>
+        <div class="candles" aria-hidden="true">
+          <div class="candle"><span class="flame"></span></div>
+          <div class="candle"><span class="flame"></span></div>
+          <div class="candle"><span class="flame"></span></div>
+        </div>
+      </div>
+      <div class="cake-text">Happy Friendship Anniversary</div>
+    </div>
+  </div>
+
+  <!-- Music Controls (visible fallback) -->
+  <div id="musicControls" role="region" aria-label="Music controls">
+    <button id="playBtn" aria-pressed="false">Play Music</button>
+    <button id="muteBtn" aria-pressed="false">Mute</button>
+    <span id="status">Status: idle</span>
+  </div>
+
+  <!-- Background Music (sources: mp3 and ogg fallback) -->
+  <audio id="bgMusic" loop preload="auto" playsinline>
+    <source src="s3.mp3" type="audio/mpeg">
+    <source src="s3.ogg" type="audio/ogg">
+    Your browser does not support the audio element.
+  </audio>
+
+  <!-- Title -->
+  <div class="title">✨ Happy Friendship Anniversary ✨</div>
+
+  <!-- Slider -->
+  <div class="slider-container" aria-hidden="false">
+    <div class="slider" id="slider">
+      <div class="frame"><img src="images/9.jpg" alt="photo 1"></div>
+      <div class="frame"><img src="images/4.jpg" alt="photo 2"></div>
+      <div class="frame"><img src="images/6.jpg" alt="photo 3"></div>
+      <div class="frame"><img src="images/7.jpg" alt="photo 4"></div>
+      <div class="frame"><img src="images/3.jpg" alt="photo 5"></div>
+      <div class="frame"><img src="images/1.jpg" alt="photo 6"></div>
+      <div class="frame"><img src="images/5.jpg" alt="photo 7"></div>
+      <div class="frame"><img src="images/2.jpg" alt="photo 8"></div>
+      <div class="frame"><img src="images/8.jpg" alt="photo 9"></div>
+      <div class="frame"><img src="images/12.jpg" alt="photo 10"></div>
+      <div class="frame"><img src="images/10.jpg" alt="photo 11"></div>
+      <div class="frame"><img src="images/11.jpg" alt="photo 12"></div>
+      <div class="frame"><img src="images/14.png" alt="photo 13"></div>
+      <div class="frame"><img src="images/13.jpg" alt="photo 14"></div>
+      <div class="frame"><img src="images/15.png" alt="photo 15"></div>
+      <div class="frame"><img src="images/16.png" alt="photo 16"></div>
+      <div class="frame"><img src="images/17.jpg" alt="photo 17"></div>
+
+      <div class="frame videoFrame">
+        <video src="images/2.mp4" muted autoplay loop playsinline aria-label="friendship video"></video>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ---------- AUDIO AUTOPLAY & FALLBACK ---------- */
+    (function(){
+      const bg = document.getElementById("bgMusic");
+      const playBtn = document.getElementById("playBtn");
+      const muteBtn = document.getElementById("muteBtn");
+      const status = document.getElementById("status");
+      const controls = document.getElementById("musicControls");
+
+      function setStatus(txt){ status.textContent = 'Status: ' + txt; }
+
+      // Attempt to autoplay once on first user interaction
+      function tryPlayOnInteraction() {
+        setStatus('attempting autoplay');
+        bg.play().then(()=> {
+          setStatus('playing');
+          playBtn.textContent = 'Pause';
+          playBtn.setAttribute('aria-pressed','true');
+          // hide controls after short delay for clean UI
+          setTimeout(()=> controls.style.display = 'none', 900);
+        }).catch(err => {
+          console.warn('Autoplay blocked or error:', err);
+          setStatus('blocked — tap play');
+          // keep controls visible so user can manually play
+          controls.style.display = '';
+        });
+        window.removeEventListener('click', tryPlayOnInteraction);
+        window.removeEventListener('touchstart', tryPlayOnInteraction);
+        window.removeEventListener('keydown', tryPlayOnInteraction);
+      }
+      window.addEventListener('click', tryPlayOnInteraction, { once: true });
+      window.addEventListener('touchstart', tryPlayOnInteraction, { once: true });
+      window.addEventListener('keydown', tryPlayOnInteraction, { once: true });
+
+      // Play/pause toggle
+      playBtn.addEventListener('click', async function(){
+        try{
+          if (bg.paused) {
+            await bg.play();
+            playBtn.textContent = 'Pause';
+            playBtn.setAttribute('aria-pressed','true');
+            setStatus('playing');
+            // hide UI after play
+            setTimeout(()=> controls.style.display = 'none', 900);
+          } else {
+            bg.pause();
+            playBtn.textContent = 'Play Music';
+            playBtn.setAttribute('aria-pressed','false');
+            setStatus('paused');
+          }
+        } catch(err) {
+          console.error('Play button error:', err);
+          setStatus('error — check console');
+        }
+      });
+
+      // Mute/unmute
+      muteBtn.addEventListener('click', function(){
+        bg.muted = !bg.muted;
+        muteBtn.textContent = bg.muted ? 'Unmute' : 'Mute';
+        muteBtn.setAttribute('aria-pressed', bg.muted ? 'true' : 'false');
+        setStatus(bg.muted ? 'muted' : (bg.paused ? 'paused' : 'playing'));
+      });
+
+      // Audio element error handling (bad path or 404)
+      bg.addEventListener('error', function(e){
+        console.error('Audio element error event:', e);
+        setStatus('load error — check file path');
+        const src = Array.from(bg.querySelectorAll('source')).map(s=>s.src).join(', ');
+        console.warn('Tried sources:', src);
+      });
+
+      // If audio starts playing, sync UI
+      bg.addEventListener('play', ()=> {
+        playBtn.textContent = 'Pause';
+        playBtn.setAttribute('aria-pressed','true');
+        setStatus('playing');
+      });
+      bg.addEventListener('pause', ()=> {
+        playBtn.textContent = 'Play Music';
+        playBtn.setAttribute('aria-pressed','false');
+        setStatus('paused');
+        // keep controls visible when paused
+        controls.style.display = '';
+      });
+    })();
+
+    /* ---------- CAKE POPUP LOGIC ---------- */
+    (function(){
+      const cake = document.getElementById('cakePopup');
+      if(!cake) return;
+      function showCake() {
+        cake.classList.add('showCake');
+        cake.setAttribute('aria-hidden','false');
+        setTimeout(()=> {
+          cake.classList.remove('showCake');
+          cake.setAttribute('aria-hidden','true');
+        }, 4000);
+      }
+      setTimeout(showCake, 3000);
+      setInterval(showCake, 12000);
+    })();
+
+    /* ---------- RESPONSIVE, PIXEL-ACCURATE SLIDER ANIMATION (dynamic) ---------- */
+    (function(){
+      const slider = document.getElementById('slider');
+      if(!slider) return;
+      const container = slider.parentElement;
+      const styleId = 'slider-dynamic-keyframes';
+      // Duration in seconds (smaller = faster). Set to 60s for faster than 80s.
+      let DURATION_SECONDS = 80;
+
+      function build() {
+        // remove old style if present
+        const old = document.getElementById(styleId);
+        if(old) old.remove();
+
+        // ensure frames do not wrap and are measured correctly
+        slider.style.display = 'flex';
+
+        // compute widths after a tiny delay to allow images to layout
+        const containerWidth = container.clientWidth;
+        // Reset padding to measure intrinsic content width
+        slider.style.paddingLeft = '0px';
+        slider.style.paddingRight = '0px';
+
+        // Force reflow then measure full content width
+        const contentWidth = slider.scrollWidth; // all frames total width
+        // Add container width as padding to both ends so first+last fully visible
+        const pad = containerWidth;
+
+        slider.style.paddingLeft = pad + 'px';
+        slider.style.paddingRight = pad + 'px';
+
+        // after padding applied, full width to travel becomes:
+        const fullWidth = slider.scrollWidth;
+
+        // We will animate transform translateX from +pad (off-screen right) to -(fullWidth - pad) (off-screen left)
+        // startX = +pad (px), endX = -(fullWidth - pad)
+        const startX = pad;
+        const endX = -(fullWidth - pad);
+
+        // Compose keyframes using px values
+        const keyframes = `
+          @keyframes slider_dynamic {
+            from { transform: translateX(${startX}px); }
+            to   { transform: translateX(${endX}px); }
+          }
+        `;
+
+        const style = document.createElement('style');
+        style.id = styleId;
+        style.innerHTML = keyframes + `
+          .slider {
+            animation-name: slider_dynamic;
+            animation-duration: ${DURATION_SECONDS}s;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+            animation-fill-mode: forwards;
+          }
+        `;
+        document.head.appendChild(style);
+      }
+
+      // Pause/resume on hover (and touch start -> pause)
+      slider.addEventListener('mouseenter', ()=> slider.style.animationPlayState = 'paused');
+      slider.addEventListener('mouseleave', ()=> slider.style.animationPlayState = 'running');
+      slider.addEventListener('touchstart', ()=> slider.style.animationPlayState = 'paused', {passive:true});
+      slider.addEventListener('touchend', ()=> slider.style.animationPlayState = 'running', {passive:true});
+
+      // Rebuild on load/resize and when media inside loads
+      function rebuildSoon() {
+        // small debounce
+        clearTimeout(window._sliderRebuildTimeout);
+        window._sliderRebuildTimeout = setTimeout(build, 90);
+      }
+
+      window.addEventListener('load', rebuildSoon);
+      window.addEventListener('resize', rebuildSoon);
+
+      // rebuild when images/videos metadata load
+      const medias = slider.querySelectorAll('img, video');
+      medias.forEach(m => {
+        m.addEventListener('load', rebuildSoon);
+        m.addEventListener('loadedmetadata', rebuildSoon);
+      });
+
+      // initial build (also run shortly after to cover lazy load)
+      build();
+      setTimeout(build, 500);
+      setTimeout(build, 1200);
+    })();
+
+    /* ---------- SLIDER PAUSE ON HOVER (redundant safety) ---------- */
+    (function(){
+      const slider = document.querySelector('.slider');
+      if(!slider) return;
+      slider.addEventListener('mouseenter', ()=> slider.style.animationPlayState = 'paused');
+      slider.addEventListener('mouseleave', ()=> slider.style.animationPlayState = 'running');
+    })();
+
+    /* ---------- FIREWORKS (canvas) ---------- */
+    (function(){
+      const canvas = document.getElementById('fireworksCanvas');
+      const ctx = canvas.getContext('2d', { alpha: true });
+      let cw, ch, DPR = window.devicePixelRatio || 1;
+
+      function resize() {
+        DPR = window.devicePixelRatio || 1;
+        cw = canvas.width = Math.floor(window.innerWidth * DPR);
+        ch = canvas.height = Math.floor(window.innerHeight * DPR);
+        canvas.style.width = window.innerWidth + 'px';
+        canvas.style.height = window.innerHeight + 'px';
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      const rockets = [];
+      const particles = [];
+      function rand(min, max){ return Math.random() * (max - min) + min; }
+      function hsvToRgb(h, s, v) {
+        let f = (n,k=(n+h/60)%6) => v - v*s*Math.max(Math.min(k,4-k,1),0);
+        return { r: Math.round(f(5)*255), g: Math.round(f(3)*255), b: Math.round(f(1)*255) };
+      }
+
+      class Rocket {
+        constructor(x, y, vx, vy, color) {
+          this.x = x; this.y = y; this.vx = vx; this.vy = vy; this.age = 0;
+          this.color = color; this.trail = [];
+        }
+        update(delta){
+          this.age += delta;
+          this.vy += 0.06 * delta;
+          this.x += this.vx * delta;
+          this.y += this.vy * delta;
+          this.trail.push({x:this.x, y:this.y});
+          if(this.trail.length>8) this.trail.shift();
+          if(this.vy > -0.3 || this.age>120) {
+            explode(this.x, this.y, this.color);
+            return false;
+          }
+          return true;
+        }
+        draw(ctx){
+          for(let i=0;i<this.trail.length;i++){
+            const t = this.trail[i];
+            const alpha = (i+1)/this.trail.length * 0.6;
+            ctx.fillStyle = `rgba(${this.color.r},${this.color.g},${this.color.b},${alpha})`;
+            ctx.beginPath(); ctx.arc(t.x, t.y, 2 + i*0.3, 0, Math.PI*2); ctx.fill();
+          }
+          ctx.fillStyle = `rgba(${this.color.r},${this.color.g},${this.color.b},1)`;
+          ctx.beginPath(); ctx.arc(this.x, this.y, 2.6, 0, Math.PI*2); ctx.fill();
+        }
+      }
+
+      class Particle {
+        constructor(x,y,angle,speed,color,life,friction,gravity){
+          this.x=x; this.y=y;
+          this.vx = Math.cos(angle)*speed;
+          this.vy = Math.sin(angle)*speed;
+          this.color=color; this.life = life; this.age = 0;
+          this.friction = friction; this.gravity = gravity;
+        }
+        update(delta){
+          this.age += delta;
+          this.vx *= Math.pow(this.friction, delta);
+          this.vy *= Math.pow(this.friction, delta);
+          this.vy += this.gravity * delta;
+          this.x += this.vx * delta;
+          this.y += this.vy * delta;
+          return this.age < this.life;
+        }
+        draw(ctx){
+          const t = 1 - (this.age/this.life);
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = `rgba(${this.color.r},${this.color.g},${this.color.b},${t})`;
+          ctx.beginPath(); ctx.arc(this.x, this.y, Math.max(0.6, 2.6 * t), 0, Math.PI*2); ctx.fill();
+          ctx.globalCompositeOperation = 'source-over';
+        }
+      }
+
+      function explode(x,y,color){
+        const count = Math.floor(rand(25, 45));
+        for(let i=0;i<count;i++){
+          const angle = Math.PI*2*(i/count) + rand(-0.2,0.2);
+          const sp = rand(1.5, 5.5);
+          const life = rand(60, 120);
+          const friction = rand(0.985, 0.995);
+          const gravity = rand(0.02, 0.12);
+          particles.push(new Particle(x,y,angle,sp,color,life,friction,gravity));
+        }
+      }
+
+      let lastLaunch = 0;
+      function launchRandom(){
+        const x = rand(50, window.innerWidth - 50);
+        const y = window.innerHeight + 10;
+        const vx = rand(-0.6, 0.6);
+        const vy = rand(-6.5, -9.5);
+        const hue = rand(0, 360);
+        const col = hsvToRgb(hue, 0.9, 1);
+        rockets.push(new Rocket(x, y, vx, vy, col));
+      }
+
+      window.addEventListener('click', (e)=>{
+        for(let i=0;i<3;i++){
+          const x = e.clientX + rand(-30,30);
+          const y = window.innerHeight + rand(10,60);
+          const vx = rand(-0.6, 0.6);
+          const vy = rand(-7.5, -11.5);
+          const hue = rand(0, 360);
+          rockets.push(new Rocket(x,y,vx,vy,hsvToRgb(hue,0.9,1)));
+        }
+      });
+
+      let lastTime = performance.now();
+      function loop(now){
+        const delta = Math.min(34, now - lastTime);
+        lastTime = now;
+        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+
+        lastLaunch += delta;
+        if(lastLaunch > 700){
+          lastLaunch = 0;
+          launchRandom();
+        }
+
+        for(let i = rockets.length-1; i>=0; i--){
+          const r = rockets[i];
+          if(!r.update(delta/16.666)){ rockets.splice(i,1); continue; }
+          r.draw(ctx);
+        }
+
+        for(let i = particles.length-1; i>=0; i--){
+          const p = particles[i];
+          if(!p.update(delta/16.666)){ particles.splice(i,1); continue; }
+          p.draw(ctx);
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      function start() {
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      }
+      setTimeout(start, 500);
+      window.addEventListener('resize', ()=> { resize(); });
+    })();
+
+    /* ---------- Accessibility: press 'C' to trigger cake ---------- */
+    window.addEventListener('keydown', (e)=>{
+      if(e.key.toLowerCase() === 'c'){
+        const cake = document.getElementById('cakePopup');
+        if(!cake) return;
+        cake.classList.add('showCake');
+        setTimeout(()=> cake.classList.remove('showCake'), 4000);
+      }
+    });
+  </script>
+</body>
+</html>
